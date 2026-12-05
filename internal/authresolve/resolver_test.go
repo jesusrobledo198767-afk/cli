@@ -940,4 +940,26 @@ func TestFormatUnsetCommandForOS(t *testing.T) {
 		formatUnsetCommandForOS(true, SourceBindingDirectory, `C:\My Work`, "github.com"))
 	assert.Equal(t, `gh auth use --unset --directory C:\work --hostname github.com`,
 		formatUnsetCommandForOS(true, SourceBindingDirectory, `C:\work`, "github.com"))
+	assert.Equal(t, "gh auth use --unset --owner acme --hostname github.com",
+		formatUnsetCommandForOS(false, SourceBindingOwner, "acme", "github.com"))
+	assert.Equal(t, "gh auth use --unset --owner acme --hostname github.com",
+		formatUnsetCommandForOS(true, SourceBindingOwner, "acme", "github.com"))
+
+	missingErr := &BoundAccountMissingError{
+		Host:      "github.com",
+		Account:   "bob",
+		Identity:  "acme-bob",
+		Source:    SourceBindingOwner,
+		ScopePath: "acme",
+	}
+	assert.Contains(t, missingErr.Error(), "gh auth use --unset --owner acme --hostname github.com")
+	assert.ErrorIs(t, missingErr, pkgauth.ErrMustAbort)
+
+	ambigErr := &AmbiguousOwnerBindingError{
+		Host:       "github.com",
+		Owners:     []string{"acme", "beta"},
+		Identities: []string{"acme-id", "beta-id"},
+	}
+	assert.Contains(t, ambigErr.Error(), "gh auth use <identity>")
+	assert.ErrorIs(t, ambigErr, pkgauth.ErrMustAbort)
 }
