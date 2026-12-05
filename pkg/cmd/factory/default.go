@@ -333,6 +333,9 @@ func newGitClient(f *cmdutil.Factory) *git.Client {
 		Stderr: io.ErrOut,
 		Stdin:  io.In,
 		Stdout: io.Out,
+		AuthEnv: func() ([]string, error) {
+			return cmdutil.AccountEnv(f), nil
+		},
 	}
 	return client
 }
@@ -360,6 +363,9 @@ func branchFunc(f *cmdutil.Factory) func() (string, error) {
 
 func extensionManager(f *cmdutil.Factory) *extension.Manager {
 	em := extension.NewManager(f.IOStreams, f.GitClient, f.ExecutablePath)
+	em.SetAuthEnv(func() ([]string, error) {
+		return cmdutil.AccountEnv(f), nil
+	})
 
 	cfg, err := f.Config()
 	if err != nil {
